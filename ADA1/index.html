@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema EPS de Inventarios - Zapatería</title>
+    <!-- Tailwind CSS para diseño moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para Gráficas Estadísticas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 font-sans antialiased">
+
+    <!-- Navbar -->
+    <nav class="bg-slate-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">👟 Zapatería "El Paso Óptimo" — Sistema Operativo E-P-S</h1>
+            <span class="text-sm bg-amber-600 px-3 py-1 rounded-full font-medium">Inventarios & Gráficas</span>
+        </div>
+    </nav>
+
+    <!-- Contenedor Principal -->
+    <main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+        
+        <!-- SECCIÓN 1: ENTRADA - PROCESO - SALIDA (Botones de Control) -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- ENTRADA -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-blue-500">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-bold text-slate-800 text-lg">📥 1. ENTRADA</h3>
+                    <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded font-bold">Compras</span>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Ingreso de nuevos lotes o mercancía de proveedores al inventario.</p>
+                <div class="flex gap-2">
+                    <button onclick="abrirModal('modal-nuevo')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-lg text-xs font-medium transition">
+                        + Registrar Calzado
+                    </button>
+                    <button onclick="abrirModal('modal-entrada')" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-xs font-medium transition">
+                        + Comprar Stock
+                    </button>
+                </div>
+            </div>
+
+            <!-- PROCESO -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-amber-500">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-bold text-slate-800 text-lg">⚙️ 2. PROCESO</h3>
+                    <span class="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded font-bold">Cálculo ROP</span>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Evaluación de stock mínimo en tiempo real y generación de alertas de reorden.</p>
+                <div class="bg-amber-50 p-2.5 rounded-lg text-xs text-amber-900 font-mono">
+                    Estado = Stock <= Mínimo (Alerta Activa)
+                </div>
+            </div>
+
+            <!-- SALIDA -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-emerald-500">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-bold text-slate-800 text-lg">📤 3. SALIDA</h3>
+                    <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded font-bold">Ventas</span>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Descuento de pares vendidos al cliente y actualización de reportes.</p>
+                <button onclick="abrirModal('modal-salida')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-sm font-medium transition">
+                    - Registrar Venta (Salida)
+                </button>
+            </div>
+
+        </section>
+
+        <!-- SECCIÓN 2: GRÁFICAS ESTADÍSTICAS EN TIEMPO REAL -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 md:col-span-2">
+                <h3 class="font-bold text-slate-800 mb-1">📊 Gráfica de Niveles de Stock por Modelo</h3>
+                <p class="text-xs text-slate-500 mb-4">Visualización instantánea de existencias frente al límite mínimo de reorden.</p>
+                <div class="relative h-64">
+                    <canvas id="graficoStock"></canvas>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                <div>
+                    <h3 class="font-bold text-slate-800 mb-1">📌 Resumen del Sistema</h3>
+                    <p class="text-xs text-slate-500 mb-4">Métricas clave del inventario actual.</p>
+                </div>
+                <div class="space-y-4">
+                    <div class="bg-slate-50 p-4 rounded-lg flex justify-between items-center">
+                        <span class="text-xs text-slate-600 font-medium">Pares Totales:</span>
+                        <span class="text-xl font-bold text-slate-900" id="kpi-pares">0</span>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-lg flex justify-between items-center">
+                        <span class="text-xs text-red-700 font-medium">Alertas Críticas (ROP):</span>
+                        <span class="text-xl font-bold text-red-600" id="kpi-alertas">0</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: TABLA DE INVENTARIO VIVA -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-6 border-b border-slate-100">
+                <h2 class="text-lg font-bold text-slate-800">Base de Datos de Modelos y Tallas</h2>
+                <p class="text-xs text-slate-500">Registro dinámico actualizado por entradas y salidas</p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
+                            <th class="py-3 px-6">SKU / Marca</th>
+                            <th class="py-3 px-6">Modelo y Color</th>
+                            <th class="py-3 px-6">Talla (Mx)</th>
+                            <th class="py-3 px-6">Stock Actual</th>
+                            <th class="py-3 px-6">Stock Mínimo</th>
+                            <th class="py-3 px-6">Precio Venta</th>
+                            <th class="py-3 px-6">Estado EPS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-inventario" class="divide-y divide-slate-100 text-sm text-slate-700">
+                        <!-- Generado por JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL 1: NUEVO PRODUCTO -->
+    <div id="modal-nuevo" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <h3 class="text-lg font-bold text-slate-800">➕ Registrar Nuevo Modelo de Calzado</h3>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">SKU</label>
+                <input type="text" id="nuevo-sku" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none" placeholder="ZAP-108">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Marca</label>
+                    <input type="text" id="nuevo-marca" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none" placeholder="Vans">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Talla (Mx)</label>
+                    <input type="text" id="nuevo-talla" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none" placeholder="26.0">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Modelo y Color</label>
+                <input type="text" id="nuevo-modelo" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none" placeholder="Tenis Old Skool (Negro)">
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Stock Inicial</label>
+                    <input type="number" id="nuevo-stock" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none" value="10">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Mínimo (ROP)</label>
+                    <input type="number" id="nuevo-minimo" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none" value="4">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Precio ($)</label>
+                    <input type="number" id="nuevo-precio" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none" value="1100">
+                </div>
+            </div>
+            <div class="flex justify-end space-x-3 pt-2">
+                <button onclick="cerrarModales()" class="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg text-sm">Cancelar</button>
+                <button onclick="agregarProducto()" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm">Guardar Producto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: ENTRADA (COMPRA) -->
+    <div id="modal-entrada" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <h3 class="text-lg font-bold text-slate-800">📥 Registrar Entrada (Compra)</h3>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Seleccionar Calzado</label>
+                <select id="select-entrada" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none"></select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Cantidad a Ingresar</label>
+                <input type="number" id="cant-entrada" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none" value="5">
+            </div>
+            <div class="flex justify-end space-x-3 pt-2">
+                <button onclick="cerrarModales()" class="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg text-sm">Cancelar</button>
+                <button onclick="procesarEntrada()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">Procesar Entrada</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: SALIDA (VENTA) -->
+    <div id="modal-salida" class="fixed inset-0 bg-slate-900 bg-opacity-50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <h3 class="text-lg font-bold text-slate-800">📤 Registrar Salida (Venta)</h3>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Seleccionar Calzado</label>
+                <select id="select-salida" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none"></select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Cantidad Vendida</label>
+                <input type="number" id="cant-salida" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none" value="1">
+            </div>
+            <div class="flex justify-end space-x-3 pt-2">
+                <button onclick="cerrarModales()" class="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg text-sm">Cancelar</button>
+                <button onclick="procesarSalida()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm">Procesar Venta</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MOTOR DE LÓGICA & GRÁFICAS -->
+    <script>
+        // Inventario con los 4 productos anteriores + 4 productos nuevos añadidos
+        let inventario = [
+            { sku: "ZAP-101", marca: "Nike", modelo: "Running Air", talla: "27.0", stock: 12, minimo: 5, precio: 1200 },
+            { sku: "ZAP-102", marca: "Flexi", modelo: "Zapato Vestir", talla: "26.5", stock: 3, minimo: 6, precio: 950 },
+            { sku: "ZAP-103", marca: "Andrea", modelo: "Zapatilla Tacón", talla: "24.0", stock: 25, minimo: 10, precio: 850 },
+            // 4 Nuevos productos agregados:
+            { sku: "ZAP-104", marca: "Converse", modelo: "Chuck Taylor Classic", talla: "25.0", stock: 15, minimo: 5, precio: 990 },
+            { sku: "ZAP-105", marca: "Caterpillar", modelo: "Bota Industrial Steel", talla: "28.0", stock: 4, minimo: 6, precio: 2100 },
+            { sku: "ZAP-106", marca: "Adidas", modelo: "Tenis Infantil Superstar", talla: "19.0", stock: 8, minimo: 4, precio: 750 },
+            { sku: "ZAP-107", marca: "Hush Puppies", modelo: "Mocasín Confort Cuero", talla: "27.5", stock: 2, minimo: 5, precio: 1350 }
+        ];
+
+        let miGrafico = null;
+
+        function abrirModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            actualizarSelects();
+        }
+
+        function cerrarModales() {
+            document.getElementById('modal-nuevo').classList.add('hidden');
+            document.getElementById('modal-entrada').classList.add('hidden');
+            document.getElementById('modal-salida').classList.add('hidden');
+        }
+
+        function actualizarSelects() {
+            const selEntrada = document.getElementById('select-entrada');
+            const selSalida = document.getElementById('select-salida');
+            selEntrada.innerHTML = '';
+            selSalida.innerHTML = '';
+
+            inventario.forEach((item, index) => {
+                const opt = `<option value="${index}">${item.sku} - ${item.modelo} (Talla: ${item.talla}) [Stock: ${item.stock}]</option>`;
+                selEntrada.innerHTML += opt;
+                selSalida.innerHTML += opt;
+            });
+        }
+
+        function renderizarSistema() {
+            const tbody = document.getElementById('tabla-inventario');
+            tbody.innerHTML = '';
+            let totalPares = 0;
+            let totalAlertas = 0;
+
+            let labelsGrafico = [];
+            let datosStock = [];
+            let datosMinimos = [];
+
+            inventario.forEach(item => {
+                totalPares += item.stock;
+                const esCritico = item.stock <= item.minimo;
+                if(esCritico) totalAlertas++;
+
+                labelsGrafico.push(`${item.modelo} (${item.talla})`);
+                datosStock.push(item.stock);
+                datosMinimos.push(item.minimo);
+
+                const badge = esCritico 
+                    ? '<span class="bg-red-100 text-red-800 text-xs px-2.5 py-1 rounded-full font-bold animate-pulse">⚠️ Alerta Reorden</span>'
+                    : '<span class="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-medium">✔ Óptimo</span>';
+
+                const fila = document.createElement('tr');
+                fila.innerHTML = `
+                    <td class="py-4 px-6 font-mono text-xs font-bold text-slate-600">${item.sku}<br><span class="text-slate-400 font-normal">${item.marca}</span></td>
+                    <td class="py-4 px-6 font-medium text-slate-900">${item.modelo}</td>
+                    <td class="py-4 px-6 font-bold text-amber-700">${item.talla}</td>
+                    <td class="py-4 px-6 font-bold ${esCritico ? 'text-red-600' : 'text-slate-800'}">${item.stock}</td>
+                    <td class="py-4 px-6 text-slate-500">${item.minimo}</td>
+                    <td class="py-4 px-6 font-medium">$${item.precio.toFixed(2)}</td>
+                    <td class="py-4 px-6">${badge}</td>
+                `;
+                tbody.appendChild(fila);
+            });
+
+            document.getElementById('kpi-pares').innerText = totalPares;
+            document.getElementById('kpi-alertas').innerText = totalAlertas;
+
+            actualizarGrafica(labelsGrafico, datosStock, datosMinimos);
+        }
+
+        function actualizarGrafica(labels, stock, minimos) {
+            const ctx = document.getElementById('graficoStock').getContext('2d');
+            if(miGrafico) {
+                miGrafico.destroy();
+            }
+
+            miGrafico = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Stock Actual',
+                            data: stock,
+                            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                            borderColor: 'rgb(59, 130, 246)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Stock Mínimo (ROP)',
+                            data: minimos,
+                            backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                            borderColor: 'rgb(239, 68, 68)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function agregarProducto() {
+            const sku = document.getElementById('nuevo-sku').value;
+            const marca = document.getElementById('nuevo-marca').value;
+            const modelo = document.getElementById('nuevo-modelo').value;
+            const talla = document.getElementById('nuevo-talla').value;
+            const stock = parseInt(document.getElementById('nuevo-stock').value);
+            const minimo = parseInt(document.getElementById('nuevo-minimo').value);
+            const precio = parseFloat(document.getElementById('nuevo-precio').value);
+
+            if(!sku || !modelo || !talla || isNaN(stock)) {
+                alert('Por favor complete los campos correctamente.');
+                return;
+            }
+
+            inventario.push({ sku, marca, modelo, talla, stock, minimo, precio });
+            cerrarModales();
+            renderizarSistema();
+            alert('¡Modelo de calzado registrado con éxito!');
+        }
+
+        function procesarEntrada() {
+            const index = document.getElementById('select-entrada').value;
+            const cantidad = parseInt(document.getElementById('cant-entrada').value);
+
+            if(isNaN(cantidad) || cantidad <= 0) return;
+
+            inventario[index].stock += cantidad;
+            cerrarModales();
+            renderizarSistema();
+            alert(`¡Entrada procesada! Se sumaron ${cantidad} pares.`);
+        }
+
+        function procesarSalida() {
+            const index = document.getElementById('select-salida').value;
+            const cantidad = parseInt(document.getElementById('cant-salida').value);
+
+            if(isNaN(cantidad) || cantidad <= 0) return;
+
+            if(inventario[index].stock < cantidad) {
+                alert('⚠️ Error: No hay suficiente stock físico para despachar esta venta.');
+                return;
+            }
+
+            inventario[index].stock -= cantidad;
+            cerrarModales();
+            renderizarSistema();
+            alert(`¡Venta procesada! Se descontaron ${cantidad} pares.`);
+        }
+
+        // Cargar el sistema al iniciar
+        window.onload = renderizarSistema;
+    </script>
+</body>
+</html>
